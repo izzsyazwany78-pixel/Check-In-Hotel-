@@ -1,8 +1,8 @@
 (()=>{
 const D=GAME_DATA,KEY='checkin_hotel_v1_2';
-const fresh=()=>({hotel:'',cash:300,rating:0,day:1,minute:480,paused:false,tab:'hotel',rooms:structuredClone(D.rooms),menu:structuredClone(D.menu),supplies:structuredClone(D.supplies),queue:[],active:null,stage:'',pending:null,nextArrival:550,guestIndex:0,orders:[],ready:[],messages:[],cooking:null,cleaning:null,orderSeq:1,roomSeq:4,nextIssue:570,closed:false,ledger:{income:0,cost:0,upgrade:0,orders:0,complaints:0,requests:0,rating:0},dayStartCash:300,lastReport:null});
+const fresh=()=>({hotel:'',cash:300,rating:0,day:1,minute:480,paused:false,tab:'hotel',rooms:structuredClone(D.rooms),menu:structuredClone(D.menu),supplies:structuredClone(D.supplies),queue:[],active:null,stage:'',pending:null,nextArrival:550,guestIndex:0,orders:[],ready:[],messages:[],cooking:null,cleaning:null,orderSeq:1,roomSeq:4,nextIssue:570,closed:false,checkedOutToday:false,ledger:{income:0,cost:0,upgrade:0,orders:0,complaints:0,requests:0,rating:0},dayStartCash:300,lastReport:null});
 let s;try{s=JSON.parse(localStorage.getItem(KEY))||fresh()}catch{s=fresh()}
-const base=fresh();for(const k of Object.keys(base))if(s[k]===undefined)s[k]=base[k];if(!s.ledger)s.ledger=structuredClone(base.ledger);if(s.closed===undefined)s.closed=false;s.orderSeq=s.orderSeq||1;s.roomSeq=Math.max(s.roomSeq||4,...s.rooms.map(r=>r.id+1));
+const base=fresh();for(const k of Object.keys(base))if(s[k]===undefined)s[k]=base[k];if(!s.ledger)s.ledger=structuredClone(base.ledger);if(s.closed===undefined)s.closed=false;if(s.checkedOutToday===undefined)s.checkedOutToday=false;s.orderSeq=s.orderSeq||1;s.roomSeq=Math.max(s.roomSeq||4,...s.rooms.map(r=>r.id+1));
 let oldOrders=[...(s.orders||[]),...(s.ready||[])];oldOrders.forEach(o=>{if(typeof o.id==='number'&&o.id>999999999){o.id=s.orderSeq++;}});s.orderSeq=Math.max(s.orderSeq, ...oldOrders.map(o=>(o.id||0)+1));
 s.rooms.forEach(r=>{if(r.status==='occupied'&&r.guest==null)r.guest='Tetamu'});
 const $=x=>document.getElementById(x),fmt=n=>'RM'+Number(n).toFixed(2),save=()=>localStorage.setItem(KEY,JSON.stringify(s)),toast=t=>{let e=$('toast');e.textContent=t;e.classList.add('show');setTimeout(()=>e.classList.remove('show'),2200)},clock=()=>String(Math.floor(s.minute/60)%24).padStart(2,'0')+':'+String(s.minute%60).padStart(2,'0'),free=()=>s.rooms.filter(r=>r.status==='clean'),status=x=>({clean:'Bersih',occupied:'Diduduki',dirty:'Perlu dikemas',broken:'Rosak'}[x]||x),esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -28,31 +28,40 @@ function upgradeRoom(id){let r=s.rooms.find(x=>x.id===id);if(!r||r.type==='VIP')
 function reply(i,j){let m=s.messages[i];if(!m||m.replied)return;let o=m.options[j];m.replied=true;m.reply=o.label;m.impact=o.impact;s.rating=Math.max(0,Math.min(5,+(s.rating+o.impact).toFixed(1)));s.ledger.rating=+(s.ledger.rating+o.impact).toFixed(1);m.action=o.action;m.actionLabel=o.actionLabel;m.done=!o.action;if(m.done)m.closed=true;toast(`Jawapan dihantar · Rating ${o.impact>=0?'+':''}${o.impact.toFixed(1)} ★`);if(m.done)s.messages=s.messages.filter(x=>x!==m);render()}
 function completeIssue(i){let m=s.messages[i];if(!m||m.done)return;if(m.action==='towel'){let x=s.supplies.find(x=>x.id==='towel');if(x.qty<1)return toast('Stok tuala habis. Beli stok dahulu.');x.qty--}if(m.action==='repair'){let x=s.supplies.find(x=>x.id==='repair');if(x.qty<1)return toast('Kit pembaikan habis. Beli stok dahulu.');x.qty--;let r=s.rooms.find(r=>r.id===m.room);if(r){r.status='dirty'}}if(m.action==='clean'){let r=s.rooms.find(r=>r.id===m.room);if(r&&r.status==='occupied'){toast('Housekeeping akan mengemas selepas tetamu checkout.')} }if(m.action==='wifi'){toast('WiFi berjaya dibaiki. Sambungan kembali stabil.');}m.done=true;if(m.kind==='complaint')s.ledger.complaints++;else s.ledger.requests++;s.messages=s.messages.filter(x=>x!==m);toast('Permintaan tetamu berjaya diselesaikan.');render()}
 function addIssue(room,kind){let guest=room.guest||'Tetamu';let issue=kind==='complaint'?([{text:'Maaf, aircond bilik saya tak sejuk. Boleh tolong periksa?',action:'repair',actionLabel:'Hantar maintenance'},{text:'Bilik air kurang bersih. Boleh bantu?',action:'clean',actionLabel:'Hantar housekeeping'},{text:'WiFi hotel terlalu perlahan.',action:'wifi',actionLabel:'Baiki'}][Math.floor(Math.random()*3)]):({text:'Boleh hantar satu tuala tambahan ke bilik saya?',action:'towel',actionLabel:'Hantar tuala'});let opts=kind==='complaint'?[{label:'Maaf ya, kami datang sekarang untuk periksa!',impact:.3,action:issue.action,actionLabel:issue.actionLabel},{label:'Baik, tunggu sebentar ya. Kami panggil maintenance.',impact:.1,action:issue.action,actionLabel:issue.actionLabel},{label:'Maaf, kami kekurangan staf buat masa ini.',impact:-.5,action:null,actionLabel:''}]:[{label:'Baik, kami hantar sekarang.',impact:.2,action:issue.action,actionLabel:issue.actionLabel},{label:'Boleh tunggu sebentar? Kami uruskan.',impact:.1,action:issue.action,actionLabel:issue.actionLabel},{label:'Maaf, kami tak dapat bantu buat masa ini.',impact:-.3,action:null,actionLabel:''}];s.messages.push({name:guest,room:room.id,kind,text:issue.text,options:opts,read:false,replied:false,done:false,due:s.minute+120});toast(`📱 Mesej baharu daripada ${guest}!`)}
-function processArrivals(){if(s.minute>=s.nextArrival){s.nextArrival+=20+Math.floor(Math.random()*16);let base=D.npcs[s.guestIndex++%D.npcs.length],n={...base,id:Date.now()};if(!free().length){toast(`${n.name}: “Maaf, bilik kami sudah penuh buat masa ini.”`);return}s.queue.push(n);toast(`🚶 ${n.name} baru tiba di lobi!`)}}
-function checkout(){s.rooms.forEach(r=>{if(r.status==='occupied'){let guest=r.guest;r.status='dirty';r.guest=null;let delta=+(Math.max(-.2,Math.min(.3,(s.rating-3.5)*.08))).toFixed(1);s.rating=Math.max(0,Math.min(5,+(s.rating+delta).toFixed(1)));s.ledger.rating=+(s.ledger.rating+delta).toFixed(1);toast(`${guest}: “Terima kasih kerana menginap di hotel kami!”`);}})}
+function processArrivals(){
+ if(s.minute<540||s.minute>=720&&s.minute<840||s.minute>=1080||!free().length)return;
+ if(s.minute>=s.nextArrival){
+   s.nextArrival=s.minute+20+Math.floor(Math.random()*16);
+   if(!free().length)return;
+   let base=D.npcs[s.guestIndex++%D.npcs.length],n={...base,id:Date.now()};
+   s.queue.push(n);toast(`🚶 ${n.name} baru tiba di lobi!`);
+ }
+}
+function checkout(){
+ if(s.checkedOutToday)return;
+ s.checkedOutToday=true;
+ s.queue=[];
+ s.active=null;s.stage='';s.pending=null;
+ s.rooms.forEach(r=>{if(r.status==='occupied'){let guest=r.guest;r.status='dirty';r.guest=null;let delta=+(Math.max(-.2,Math.min(.3,(s.rating-3.5)*.08))).toFixed(1);s.rating=Math.max(0,Math.min(5,+(s.rating+delta).toFixed(1)));s.ledger.rating=+(s.ledger.rating+delta).toFixed(1);toast(`${guest}: “Terima kasih kerana menginap di hotel kami!”`);}})}
 function closeHotel(){if(s.active||s.queue.length||s.orders.length||s.ready.length||s.cooking||s.messages.some(m=>!m.done&&m.kind!=='review')||s.rooms.some(r=>r.status==='dirty'))return toast('Selesaikan tugasan, pesanan dan housekeeping dahulu.');if(s.rooms.some(r=>r.status==='clean'))return toast('Penuhi semua bilik yang masih kosong sebelum tutup hotel.');s.closed=true;let expenses=s.ledger.cost,profit=s.ledger.income-expenses;s.lastReport={...s.ledger,expenses,profit,closingCash:s.cash};render();}
-function nextDay(){s.day++;s.minute=540;s.closed=false;s.ledger={income:0,cost:0,upgrade:0,orders:0,complaints:0,requests:0,rating:0};s.nextArrival=550;s.nextIssue=570;s.queue=[];s.active=null;s.stage='';s.pending=null;s.lastReport=null;toast('Hotel dibuka · Hari '+s.day);render()}
+function nextDay(){s.day++;s.minute=540;s.closed=false;s.checkedOutToday=false;s.ledger={income:0,cost:0,upgrade:0,orders:0,complaints:0,requests:0,rating:0};s.nextArrival=550;s.nextIssue=570;s.queue=[];s.active=null;s.stage='';s.pending=null;s.lastReport=null;toast('Hotel dibuka · Hari '+s.day);render()}
 function maybeFastForward(){
  if(s.closed||s.active||s.queue.length||s.orders.length||s.ready.length||s.cooking||s.messages.some(m=>!m.done&&m.kind!=='review'))return;
  const occupied=s.rooms.some(r=>r.status==='occupied');
  const dirty=s.rooms.some(r=>r.status==='dirty');
  let target=1080;
  if(s.minute<720&&occupied)target=720;
+ else if(s.minute<840&&s.checkedOutToday)target=840;
  else if(s.minute<840&&dirty)return;
  else if(s.minute<840)target=840;
  else if(s.minute<1080)target=1080;
- const events=[s.nextArrival,s.nextIssue,target].filter(v=>v>s.minute);
+ const noonEvent=!s.checkedOutToday&&s.minute<720?720:Infinity;const events=[s.nextArrival,s.nextIssue,noonEvent,target].filter(v=>v>s.minute);
  if(events.length){s.minute=Math.min(...events);head();save();}
 }
 
-document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{s.tab=b.dataset.tab;if(s.tab==='phone')s.messages.forEach(m=>m.read=true);render()});setInterval(()=>{if(!s.hotel||s.paused||s.closed)return;s.minute++;if(s.minute>=1080){
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{s.tab=b.dataset.tab;if(s.tab==='phone')s.messages.forEach(m=>m.read=true);render()});setInterval(()=>{if(!s.hotel||s.paused||s.closed)return;s.minute++;if(s.minute>=720&&!s.checkedOutToday){checkout();toast('12:00 tengah hari — semua tetamu wajib checkout.');}
+ if(s.minute>=1080){
  s.minute=1080;
- if(free().length&&!s.active&&!s.queue.length){
-   s.nextArrival=1080;processArrivals();
-   s.nextArrival=1100+Math.floor(Math.random()*16);
-   toast('Masih ada bilik kosong. Tetamu tambahan sedang tiba.');
-   render();save();return;
- }
- render();return
+ render();save();return
  }processArrivals();s.messages.forEach(m=>{if(m.replied&&!m.done&&m.due&&s.minute>m.due){m.done=true;s.rating=Math.max(0,+(s.rating-.1).toFixed(1));s.ledger.rating=+(s.ledger.rating-.1).toFixed(1);s.messages=s.messages.filter(x=>x!==m);toast('Tetamu menunggu terlalu lama. Rating menurun.')}});if(s.minute>=s.nextIssue){let occ=s.rooms.filter(r=>r.status==='occupied');if(occ.length){let r=occ[Math.floor(Math.random()*occ.length)];addIssue(r,Math.random()<.55?'complaint':'request')}s.nextIssue+=20+Math.floor(Math.random()*21)}if(s.orders.some(o=>!o.latePenaltyApplied&&s.minute>o.due)){s.orders.forEach(o=>{if(!o.latePenaltyApplied&&s.minute>o.due){o.latePenaltyApplied=true;s.rating=Math.max(0,+(s.rating-.2).toFixed(1));s.ledger.rating=+(s.ledger.rating-.2).toFixed(1);toast('Pesanan lambat! Rating hotel turun 0.2 ★')}})}maybeFastForward();head();save()},1000);render();
 })();
