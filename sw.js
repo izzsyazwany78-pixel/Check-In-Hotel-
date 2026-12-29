@@ -1,4 +1,4 @@
-const CACHE = "check-in-hotel-v03";
+const CACHE = "check-in-hotel-v14";
 const APP_FILES = ["./","./index.html","./manifest.json","./icons/icon-192.png","./icons/icon-512.png"];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(APP_FILES)).then(() => self.skipWaiting()));
