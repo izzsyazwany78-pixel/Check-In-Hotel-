@@ -1,1 +1,32 @@
-
+<!doctype html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f7e8dc">
+<title>CHECK IN — Hotel Simulator</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div><div class="eyebrow">HOTEL SIMULATOR</div><h1 id="hotelTitle">CHECK IN</h1></div>
+    <div class="clockbox"><strong id="clock">08:00</strong><small id="dayLabel">Hari 1</small></div>
+  </header>
+  <section class="stats">
+    <div><small>TUNAI</small><b id="cash">RM0.00</b></div>
+    <div><small>RATING</small><b id="rating">0.0 ★</b></div>
+    <div><small>BILIK</small><b id="roomCount">0/3</b></div>
+  </section>
+  <main id="main"></main>
+  <nav class="tabs">
+    <button data-tab="hotel" class="active">🏨<span>Hotel</span></button>
+    <button data-tab="reception">🛎️<span>Kaunter</span></button>
+    <button data-tab="kitchen">🍳<span>Dapur</span></button>
+    <button data-tab="inventory">📦<span>Stok</span></button>
+    <button data-tab="phone">📱<span>Telefon</span><i id="phoneDot"></i></button>
+  </nav>
+</div>
+<div id="toast" role="status"></div>
+<script src="data.js"></script><script src="game.js"></script>
+</body></html>
